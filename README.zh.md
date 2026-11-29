@@ -272,6 +272,8 @@ X-Fleet 是免费的，由一名开发者利用业余时间开发。如果面板
 |---|---|---|
 | USDT | **TRON (TRC20)** | `TYWjc2oNwm32wcQUX5cDjQ2vWCCLuS1vkH` |
 | USDT, TON | **TON** | `UQB6Fryf-lEQXMGQlOIdHu5QTk_lcOgeKL0m424k92hbiWhw` |
+| USDT | **BNB Smart Chain (BEP20), Arbitrum** | `0x6E4D576054fa0562A8Fc5848A8f8B600ad05891D` |
+| USDT | **Solana (SPL)** | `68eUJJzfkdtwhHMbbvV859NwYYBi1RDZGYPckFx77ZRt` |
 
 > ⚠️ 只能通过所列网络转账——从其他网络转入的币会丢失。
 > 这些地址的二维码在面板中：菜单中的 **Support** 项。

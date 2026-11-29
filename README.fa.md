@@ -308,6 +308,8 @@ X-Fleet رایگان است و یک توسعه‌دهنده در وقت آزاد
 |---|---|---|
 | USDT | **TRON (TRC20)** | `TYWjc2oNwm32wcQUX5cDjQ2vWCCLuS1vkH` |
 | USDT, TON | **TON** | `UQB6Fryf-lEQXMGQlOIdHu5QTk_lcOgeKL0m424k92hbiWhw` |
+| USDT | **BNB Smart Chain (BEP20), Arbitrum** | `0x6E4D576054fa0562A8Fc5848A8f8B600ad05891D` |
+| USDT | **Solana (SPL)** | `68eUJJzfkdtwhHMbbvV859NwYYBi1RDZGYPckFx77ZRt` |
 
 > ⚠️ ارزها را فقط از طریق شبکهٔ ذکرشده بفرستید؛ انتقال از شبکه‌های دیگر از دست می‌رود.
 > کدهای QR این آدرس‌ها در خود پنل هست: گزینهٔ **Support** در منو.

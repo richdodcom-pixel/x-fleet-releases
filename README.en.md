@@ -272,6 +272,8 @@ you can support its development with any amount. It is voluntary: every feature 
 |---|---|---|
 | USDT | **TRON (TRC20)** | `TYWjc2oNwm32wcQUX5cDjQ2vWCCLuS1vkH` |
 | USDT, TON | **TON** | `UQB6Fryf-lEQXMGQlOIdHu5QTk_lcOgeKL0m424k92hbiWhw` |
+| USDT | **BNB Smart Chain (BEP20), Arbitrum** | `0x6E4D576054fa0562A8Fc5848A8f8B600ad05891D` |
+| USDT | **Solana (SPL)** | `68eUJJzfkdtwhHMbbvV859NwYYBi1RDZGYPckFx77ZRt` |
 
 > ⚠️ Send coins only on the stated network — transfers from other networks will be lost.
 > QR codes for these addresses are in the panel itself: the **Support** item in the menu.

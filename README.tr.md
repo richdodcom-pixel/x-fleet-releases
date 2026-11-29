@@ -272,6 +272,8 @@ gelişimini istediğiniz miktarla destekleyebilirsiniz. Bu gönüllüdür: tüm 
 |---|---|---|
 | USDT | **TRON (TRC20)** | `TYWjc2oNwm32wcQUX5cDjQ2vWCCLuS1vkH` |
 | USDT, TON | **TON** | `UQB6Fryf-lEQXMGQlOIdHu5QTk_lcOgeKL0m424k92hbiWhw` |
+| USDT | **BNB Smart Chain (BEP20), Arbitrum** | `0x6E4D576054fa0562A8Fc5848A8f8B600ad05891D` |
+| USDT | **Solana (SPL)** | `68eUJJzfkdtwhHMbbvV859NwYYBi1RDZGYPckFx77ZRt` |
 
 > ⚠️ Coinleri yalnızca belirtilen ağdan gönderin: başka ağlardan yapılan transferler kaybolur.
 > Bu adreslerin QR kodları panelin kendisinde: menüdeki **Support** öğesi.

@@ -272,6 +272,8 @@ puede apoyar su desarrollo con cualquier cantidad. Es voluntario: todas las func
 |---|---|---|
 | USDT | **TRON (TRC20)** | `TYWjc2oNwm32wcQUX5cDjQ2vWCCLuS1vkH` |
 | USDT, TON | **TON** | `UQB6Fryf-lEQXMGQlOIdHu5QTk_lcOgeKL0m424k92hbiWhw` |
+| USDT | **BNB Smart Chain (BEP20), Arbitrum** | `0x6E4D576054fa0562A8Fc5848A8f8B600ad05891D` |
+| USDT | **Solana (SPL)** | `68eUJJzfkdtwhHMbbvV859NwYYBi1RDZGYPckFx77ZRt` |
 
 > ⚠️ Envíe monedas solo por la red indicada: las transferencias desde otras redes se perderán.
 > Los códigos QR de estas direcciones están en el propio panel: el apartado **Support** del menú.
