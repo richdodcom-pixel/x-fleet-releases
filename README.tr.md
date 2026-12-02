@@ -65,6 +65,15 @@ Giriş bilgileri `/root/x-fleet-admin.txt` dosyasına kaydedilir. Tekrar görmek
 cat /root/x-fleet-admin.txt
 ```
 
+### Basit ve tam mod
+
+Dil seçiminden hemen sonra kurulum programı modu sorar:
+
+- **Basit** (varsayılan) — başka soru yok. Program güvenilir ayarları kendisi seçer: gerçek sertifikalı `<IP>.sslip.io` adresi, 443 ve 8443 bağlantıları, komşu bir siteyi taklit eden kamuflaj. Hepsi sonradan panelde değiştirilebilir.
+- **Tam** — ileri düzey kullanıcılar için: alan adı, sertifika, bağlantılar, kamuflaj ve adlar tek tek sorulur.
+
+Basit modda panel de sadeleşir: köprüler, giden bağlantılar, yönlendirme, Xray yapılandırması, şablonlar, gruplar, «Kamuflaj ve portlar» ile «Çekirdekler» sekmeleri ve bağlantı oluşturma/düzenleme görünür ama etkin değildir. Hiçbir şey silinmez — hepsini sunucuda `x-fleet setup ui-mode full` komutuyla açabilirsiniz (geri: `x-fleet setup ui-mode simple`).
+
 ### Sorusuz kurulum
 
 `--yes` ekleyin, her şey varsayılan olarak seçilir. Diğer parametreleri hemen verebilirsiniz:
@@ -76,6 +85,7 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 | Parametre | Ne yapar |
 |---|---|
 | `--lang ru\|en` | kurulum programı ve menü dili |
+| `--mode simple\|full` | sihirbaz modu: basit / tam (aynısı: `--simple`, `--full`) |
 | `--domain panel.example.com` | panel ve abonelikler için kendi alan adınız |
 | `--https le\|ip\|self\|none` | HTTPS: kendi alan adı / alan adsız (sslip.io) / kendinden imzalı / HTTPS yok (yalnızca SSH tüneli) |
 | `--cert dosya --key dosya` | Let's Encrypt yerine kendi sertifikanız |
