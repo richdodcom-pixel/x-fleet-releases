@@ -5,8 +5,13 @@
 #   bash install.sh                 — пошаговый мастер с вопросами (Enter — вариант по умолчанию)
 #   bash install.sh --yes           — без вопросов: всё по умолчанию
 #
+# После выбора языка мастер спрашивает режим / After the language the wizard asks for a mode:
+#   простой (по умолчанию) — без вопросов, надёжные настройки, работает сразу;
+#   полный — все вопросы: домен, сертификат, подключения, маскировка, имена.
+#
 # Параметры (все необязательные) / Options (all optional):
 #   --lang ru|en                 язык установщика и меню x-fleet / installer and x-fleet menu language
+#   --mode simple|full           режим мастера: простой | полный (--simple, --full — то же)
 #   --domain panel.example.com   свой домен панели и подписок (сертификат Let's Encrypt)
 #   --https le|ip|self|none      HTTPS панели: свой домен | без домена (<IP>.sslip.io) | самоподписанный |
 #                                без HTTPS (панель только через SSH-туннель)
@@ -31,7 +36,7 @@
 set -euo pipefail
 
 DOMAIN=""; HTTPS_MODE=""; CERT=""; KEY=""; EMAIL=""; PORT=""; LOGIN=""; CONN=""; MASK=""; FIRST_USER=""; NODE_NAME=""
-UPGRADE=""; BBR=""; BINARY=""; URL=""; SHA=""; ASSUME_YES=""; LNG=""
+UPGRADE=""; BBR=""; BINARY=""; URL=""; SHA=""; ASSUME_YES=""; LNG=""; MODE=""
 # Репозиторий выпусков подставляется при сборке выпуска (.github/workflows/release.yml).
 REPO="${XFLEET_REPO:-richdodcom-pixel/x-fleet-releases}"
 # Метку заменяет только присваивание выше; проверяем по её части, чтобы sed при сборке не задел и эту строку.
@@ -43,6 +48,9 @@ AGENT_PORT=8444; SUB_PORT=2096
 while [ $# -gt 0 ]; do
   case "$1" in
     --lang)   LNG="$2"; shift 2 ;;
+    --mode)   MODE="$2"; shift 2 ;;
+    --simple) MODE=simple; shift ;;
+    --full)   MODE=full; shift ;;
     --domain) DOMAIN="$2"; shift 2 ;;
     --https)  HTTPS_MODE="$2"; shift 2 ;;
     --cert)   CERT="$2"; shift 2 ;;
@@ -69,6 +77,7 @@ while [ $# -gt 0 ]; do
   esac
 done
 case "$LNG" in ""|ru|en) ;; *) echo "--lang: ru или en / ru or en" >&2; exit 2 ;; esac
+case "$MODE" in ""|simple|full) ;; *) echo "--mode: simple или full / simple or full" >&2; exit 2 ;; esac
 
 # L "по-русски" "in English" — фраза на выбранном языке.
 L() { if [ "$LNG" = en ]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
@@ -136,6 +145,28 @@ if [ -z "$LNG" ]; then
 fi
 export XFLEET_LANG="$LNG" # язык для шагов x-fleet setup …
 printf '  %s%s%s\n' "$D" "$(L 'панель управления VPN-серверами' 'VPN server management panel')" "$N"
+# Режим: простой — вопросов нет, берутся надёжные варианты по умолчанию (и запасные, если что-то не вышло);
+# полный — все вопросы мастера. Без терминала вопросов нет в любом случае.
+if [ -z "$MODE" ] && [ -n "$TTY" ]; then
+  if [ "$LNG" = en ]; then
+    cat > /dev/tty <<TXT
+
+      ${W}Installation mode${N}
+        1) Simple — no extra questions, I set everything up myself, works right away  ${D}[default]${N}
+        2) Full   — for advanced users: domain, certificate, ports, masking, names
+TXT
+  else
+    cat > /dev/tty <<TXT
+
+      ${W}Режим установки${N}
+        1) Простой — без лишних вопросов, всё настрою сам, работает сразу  ${D}[по умолчанию]${N}
+        2) Полный  — для опытных: домен, сертификат, порты, маскировка, имена
+TXT
+  fi
+  ask "$(L 'Выбор [1-2] (Enter — 1): ' 'Choice [1-2] (Enter — 1): ')" 1
+  case "$REPLY" in 2) MODE=full ;; *) MODE=simple ;; esac
+fi
+SIMPLE=""; [ "$MODE" = simple ] && SIMPLE=1
 
 # ========== 1. Система
 step "$(L 'Проверка системы' 'System check')"
@@ -167,7 +198,7 @@ export DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a
 APT=(apt-get -y -q -o DPkg::Lock::Timeout=600 -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold)
 APT_LOG=/var/log/x-fleet-install-apt.log
 if [ -z "$UPGRADE" ]; then
-  if [ -n "$TTY" ] && yesno "$(L 'Обновить систему (apt upgrade)? Дольше, но безопаснее' 'Upgrade the system (apt upgrade)? Slower, but safer')" n; then UPGRADE=1; else UPGRADE=0; fi
+  if [ -n "$TTY" ] && [ -z "$SIMPLE" ] && yesno "$(L 'Обновить систему (apt upgrade)? Дольше, но безопаснее' 'Upgrade the system (apt upgrade)? Slower, but safer')" n; then UPGRADE=1; else UPGRADE=0; fi
 fi
 if [ "${#NEED[@]}" -gt 0 ] || [ "$UPGRADE" = 1 ]; then
   command -v apt-get >/dev/null || die "$(L "нет apt-get — поставьте вручную: ${NEED[*]}" "no apt-get — install manually: ${NEED[*]}")"
@@ -239,13 +270,18 @@ case "$IP" in
   ""|10.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*|192.168.*|100.6[4-9].*|100.[7-9][0-9].*|100.1[01][0-9].*|100.12[0-7].*)
     IP="$(curl -4 -fsS --max-time 10 https://api.ipify.org || true)" ;;
 esac
-ask "$(L "Адрес в ссылках: ${IP:-не определён}. Верно? Enter — да, или введите другой IPv4: " "Address in links: ${IP:-unknown}. Correct? Enter — yes, or type another IPv4: ")" "$IP"
-IP="$REPLY"
+if [ -n "$SIMPLE" ] && printf '%s' "$IP" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$'; then
+  ok "$(L "адрес сервера: $IP (определён сам)" "server address: $IP (detected automatically)")"
+else
+  ask "$(L "Адрес в ссылках: ${IP:-не определён}. Верно? Enter — да, или введите другой IPv4: " "Address in links: ${IP:-unknown}. Correct? Enter — yes, or type another IPv4: ")" "$IP"
+  IP="$REPLY"
+fi
 printf '%s' "$IP" | grep -Eq '^([0-9]{1,3}\.){3}[0-9]{1,3}$' || die "$(L "«$IP» — не IPv4-адрес" "«$IP» is not an IPv4 address")"
 SSLIP="${IP//./-}.sslip.io"
 
 [ -n "$CERT" ] && HTTPS_MODE=cert
 [ -n "$DOMAIN" ] && [ -z "$HTTPS_MODE" ] && HTTPS_MODE=le
+[ -n "$SIMPLE" ] && [ -z "$HTTPS_MODE" ] && HTTPS_MODE=ip
 if [ -z "$HTTPS_MODE" ]; then
   # Сначала прямо спрашиваем домен: с номерным списком легко проскочить Enter'ом и получить адрес по IP.
   if [ -n "$TTY" ]; then
@@ -318,6 +354,15 @@ esac
 case "$HTTPS_MODE" in
   ip)
     DOMAIN="$SSLIP"
+    # Простой режим не останавливается: если имя sslip.io не годится — самоподписанный сертификат.
+    if [ -n "$SIMPLE" ] && { [ "$(resolved "$DOMAIN")" != "$IP" ] || busy 80; }; then
+      warn "$(L "имя $DOMAIN сейчас не подходит (нет sslip.io или занят порт 80) — ставлю самоподписанный сертификат; браузер предупредит один раз. Настоящий сертификат можно получить потом в панели" "the name $DOMAIN does not fit now (no sslip.io or port 80 is busy) — using a self-signed certificate; the browser warns once. A real certificate can be set up later in the panel")"
+      DOMAIN=""; HTTPS_MODE=self
+    fi
+  ;;
+esac
+case "$HTTPS_MODE" in
+  ip)
     [ "$(resolved "$DOMAIN")" = "$IP" ] || die "$(L "имя $DOMAIN не находится в DNS — нет доступа к sslip.io? Выберите самоподписанный (--https self)" "name $DOMAIN does not resolve — no access to sslip.io? Choose self-signed (--https self)")"
     busy 80 && die "$(L "порт 80 занят — он нужен для проверки Let's Encrypt (или --https self)" "port 80 is busy — it is needed for the Let's Encrypt check (or --https self)")"
     ok "$(L "имя $DOMAIN указывает на этот сервер" "name $DOMAIN points to this server")" ;;
@@ -368,9 +413,18 @@ ok "$(L "секретный путь: $BASE/ (любой другой адрес
 CRED="$(/usr/local/bin/x-fleet setup admin ${LOGIN:+-login "$LOGIN"})" || die "$(L 'не удалось создать администратора' 'could not create the administrator')"
 LOGIN="${CRED%%$'\t'*}"; PASS="${CRED#*$'\t'}"
 ok "$(L 'база создана, логин и пароль администратора — случайные' 'database created, a random administrator login and password were generated')"
+if [ -n "$SIMPLE" ]; then
+  /usr/local/bin/x-fleet setup ui-mode simple >/dev/null 2>&1 \
+    && ok "$(L 'панель в простом режиме: сложные разделы неактивны (включить всё: x-fleet setup ui-mode full)' 'panel in simple mode: advanced sections are inactive (enable all: x-fleet setup ui-mode full)')" \
+    || warn "$(L 'не удалось включить простой режим панели — она будет в полном' 'could not turn on the simple panel mode — it will be in full mode')"
+fi
 
 # ========== 7. Подключения
 step "$(L 'VPN на этом сервере' 'VPN on this server')"
+if [ -n "$SIMPLE" ] && [ -z "$CONN" ]; then
+  # Простой режим: обе Reality; если 8443 занят, а 443 свободен — только XHTTP на 443.
+  CONN=rec; if busy 8443 && ! busy 443; then CONN=xhttp; warn "$(L 'порт 8443 занят — делаю только основное подключение на 443' 'port 8443 is busy — creating only the main connection on 443')"; fi
+fi
 if [ -z "$CONN" ]; then
   if [ -n "$TTY" ]; then
     if [ "$LNG" = en ]; then
@@ -407,6 +461,7 @@ done
 NODE_DOMAIN=""
 if [ "$CONN" != none ]; then
   OWN_DOMAIN=""; case "$HTTPS_MODE" in le|cert) OWN_DOMAIN="$DOMAIN" ;; esac
+  [ -n "$SIMPLE" ] && [ -z "$MASK" ] && MASK=neighbor
   if [ -z "$MASK" ]; then
     DEF=1; [ -n "$OWN_DOMAIN" ] && DEF=3
     if [ -n "$TTY" ]; then
@@ -438,14 +493,14 @@ TXT
       FOUND="$(/usr/local/bin/x-fleet setup sni-scan "$IP" ${OWN_DOMAIN:+"$OWN_DOMAIN"} 2>/dev/null || true)"
       if [ -n "$FOUND" ]; then
         MS="$(L 'мс' 'ms')"
-        printf '%s\n' "$FOUND" | head -5 | awk -F'\t' -v ms="$MS" '{printf "        %d) %-40s %s %s\n", NR, $1, $3, ms}'
+        [ -n "$SIMPLE" ] || printf '%s\n' "$FOUND" | head -5 | awk -F'\t' -v ms="$MS" '{printf "        %d) %-40s %s %s\n", NR, $1, $3, ms}'
         N_FOUND="$(printf '%s\n' "$FOUND" | head -5 | wc -l | tr -d ' ')"
-        ask "$(L "Какой взять [1-$N_FOUND] (Enter — 1, самый быстрый): " "Which one [1-$N_FOUND] (Enter — 1, the fastest): ")" 1
+        if [ -n "$SIMPLE" ]; then REPLY=1; else ask "$(L "Какой взять [1-$N_FOUND] (Enter — 1, самый быстрый): " "Which one [1-$N_FOUND] (Enter — 1, the fastest): ")" 1; fi
         case "$REPLY" in [1-5]) SNI="$(printf '%s\n' "$FOUND" | sed -n "${REPLY}p" | cut -f1)" ;; esac
         [ -n "$SNI" ] || SNI="$(printf '%s\n' "$FOUND" | head -1 | cut -f1)"
       else
         warn "$(L 'подходящих соседей не нашлось' 'no suitable neighbours found')"
-        MASK=ask; [ -n "$TTY" ] || MASK=self
+        MASK=ask; { [ -n "$TTY" ] && [ -z "$SIMPLE" ]; } || MASK=self
       fi ;;
   esac
   case "$MASK" in
@@ -468,6 +523,8 @@ TXT
     MASK=self
     if [ -n "$OWN_DOMAIN" ]; then
       NODE_DOMAIN="$OWN_DOMAIN"
+    elif [ -n "$SIMPLE" ]; then
+      NODE_DOMAIN=""
     else
       ask "$(L "Домен для своего сайта (A-запись на $IP; Enter — без домена, имя $SSLIP): " "Domain for your own site (A record to $IP; Enter — no domain, name $SSLIP): ")" ""
       NODE_DOMAIN="$(clean_domain "$REPLY")"
@@ -482,9 +539,10 @@ TXT
     if [ -z "$DEF_NAME" ] || printf '%s' "$DEF_NAME" | grep -Eqi '^(vm|vds|vps|srv|server|host|node|ubuntu|debian|localhost|ip-)|[0-9]{4,}'; then
       case "$HTTPS_MODE" in le|cert) DEF_NAME="${DOMAIN%%.*}" ;; *) DEF_NAME="server1" ;; esac
     fi
-    ask "$(L "Имя этого сервера в приложениях, латиницей (например germany; Enter — $DEF_NAME): " "Name of this server in client apps, Latin letters (for example germany; Enter — $DEF_NAME): ")" "$DEF_NAME"
+    REPLY="$DEF_NAME"; [ -n "$SIMPLE" ] || ask "$(L "Имя этого сервера в приложениях, латиницей (например germany; Enter — $DEF_NAME): " "Name of this server in client apps, Latin letters (for example germany; Enter — $DEF_NAME): ")" "$DEF_NAME"
     NODE_NAME="$(printf '%s' "$REPLY" | tr -cd 'a-zA-Z0-9._-' | head -c 40)"; [ -n "$NODE_NAME" ] || NODE_NAME="$DEF_NAME"
   fi
+  [ -n "$FIRST_USER" ] || [ -z "$SIMPLE" ] || FIRST_USER=user
   [ -n "$FIRST_USER" ] || { ask "$(L 'Имя первого пользователя (Enter — user): ' 'First user name (Enter — user): ')" user; FIRST_USER="$REPLY"; }
   /usr/local/bin/x-fleet setup templates "${TPL[@]}" ${SNI:+-sni "$SNI"} >/dev/null || die "$(L 'не удалось создать шаблоны подключений' 'could not create connection templates')"
   PORT_W="$(L 'порт' 'port')"
