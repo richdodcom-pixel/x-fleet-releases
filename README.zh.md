@@ -65,6 +65,15 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 cat /root/x-fleet-admin.txt
 ```
 
+### 简单模式和完整模式
+
+选择语言后，安装程序会询问模式：
+
+- **简单**（默认）— 不再提问。安装程序自动选择可靠的设置：带真实证书的 `<IP>.sslip.io` 地址、443 和 8443 端口的连接、伪装成相邻网站。之后都可以在面板中修改。
+- **完整** — 适合高级用户：域名、证书、连接、伪装和名称逐项询问。
+
+在简单模式下，面板也会简化：桥接、出站、路由、Xray 配置、模板、分组、「伪装和端口」与「内核」选项卡，以及创建或编辑连接都可见但不可用。不会删除任何内容——在服务器上运行 `x-fleet setup ui-mode full` 即可全部开启（恢复：`x-fleet setup ui-mode simple`）。
+
 ### 无交互安装
 
 加上 `--yes`，所有选项都使用默认值。其他参数可以直接指定：
@@ -76,6 +85,7 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 | 参数 | 作用 |
 |---|---|
 | `--lang ru\|en` | 安装程序和菜单的语言 |
+| `--mode simple\|full` | 向导模式：简单 / 完整（同：`--simple`、`--full`） |
 | `--domain panel.example.com` | 面板和订阅使用的自有域名 |
 | `--https le\|ip\|self\|none` | HTTPS：自有域名 / 无域名（sslip.io）/ 自签名 / 不用 HTTPS（仅通过 SSH 隧道） |
 | `--cert 文件 --key 文件` | 使用自己的证书代替 Let's Encrypt |
