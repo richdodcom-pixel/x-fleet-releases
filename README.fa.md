@@ -1,10 +1,7 @@
 [English](README.en.md) | [العربية](README.ar.md) | **فارسی** | [中文](README.zh.md) | [Español](README.es.md) | [Русский](README.md) | [Türkçe](README.tr.md)
 
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="media/logo-dark.svg">
-    <img src="media/logo-light.svg" alt="X-Fleet" width="420">
-  </picture>
+  <img src="media/logo.svg" alt="X-Fleet" width="420">
 </p>
 
 <div dir="rtl">
