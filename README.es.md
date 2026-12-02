@@ -65,6 +65,15 @@ Los datos de acceso se guardan en `/root/x-fleet-admin.txt`. Para verlos otra ve
 cat /root/x-fleet-admin.txt
 ```
 
+### Modo simple y completo
+
+Justo después del idioma, el instalador pregunta el modo:
+
+- **Simple** (por defecto) — sin más preguntas. El instalador elige ajustes fiables: la dirección `<IP>.sslip.io` con un certificado real, conexiones en 443 y 8443, camuflaje como un sitio vecino. Todo se puede cambiar después en el panel.
+- **Completo** — para usuarios avanzados: dominio, certificado, conexiones, camuflaje y nombres se preguntan uno por uno.
+
+En modo simple el panel también se simplifica: puentes, salidas, enrutamiento, configuración de Xray, plantillas, grupos, las pestañas «Camuflaje y puertos» y «Núcleos», y crear o editar conexiones se ven pero están inactivos. No se elimina nada: actívelo todo en el servidor con `x-fleet setup ui-mode full` (volver: `x-fleet setup ui-mode simple`).
+
 ### Instalación sin preguntas
 
 Añada `--yes` y todo se elegirá por defecto. Los demás parámetros se pueden indicar directamente:
@@ -76,6 +85,7 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 | Parámetro | Qué hace |
 |---|---|
 | `--lang ru\|en` | idioma del instalador y del menú |
+| `--mode simple\|full` | modo del asistente: simple / completo (igual: `--simple`, `--full`) |
 | `--domain panel.example.com` | dominio propio para el panel y las suscripciones |
 | `--https le\|ip\|self\|none` | HTTPS: dominio propio / sin dominio (sslip.io) / autofirmado / sin HTTPS (solo por túnel SSH) |
 | `--cert archivo --key archivo` | su propio certificado en lugar de Let's Encrypt |
