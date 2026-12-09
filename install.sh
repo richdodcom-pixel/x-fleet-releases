@@ -125,7 +125,7 @@ ask() { # ask "вопрос" "по умолчанию" → REPLY
 }
 yesno() { # yesno "вопрос" y|n → 0 = да
   local def="$2" hint
-  if [ "$def" = y ]; then hint="$(L '[Д/н]' '[Y/n]')"; else hint="$(L '[д/Н]' '[y/N]')"; fi
+  if [ "$def" = y ]; then hint='[Y/n]'; else hint='[y/N]'; fi # на любом языке; «д»/«да» тоже принимаются
   ask "$1 $hint: " "$def"
   case "$REPLY" in y|Y|д|Д|да|Да|yes|Yes) return 0 ;; *) return 1 ;; esac
 }
