@@ -24,6 +24,10 @@
 #                                только TCP+Vision | никаких (сервер только с панелью, ноды — отдельно)
 #   --mask neighbor|self|<сайт>  маскировка Reality: сосед по подсети | свой сайт на этом сервере | чужой сайт
 #   --sni <сайт>                 то же, что --mask <сайт> (старое имя)
+#   --routing none|roscom|ru,torrent,winspy
+#                                правила маршрутизации из списков RoscomVPN (для всех нод): ничего | все три |
+#                                выбор: ru — российские сайты напрямую, torrent — блок торрент-трекеров,
+#                                winspy — блок слежки Windows; по умолчанию — спросить в полном режиме, иначе ничего
 #   --user имя                   первый пользователь (по умолчанию user)
 #   --name имя                   имя этого сервера в приложениях клиентов, латиницей (по умолчанию — из домена)
 #   --upgrade / --no-upgrade     обновить систему (apt upgrade) или нет; по умолчанию спросить (с --yes — нет)
@@ -36,7 +40,7 @@
 set -euo pipefail
 
 DOMAIN=""; HTTPS_MODE=""; CERT=""; KEY=""; EMAIL=""; PORT=""; LOGIN=""; CONN=""; MASK=""; FIRST_USER=""; NODE_NAME=""
-UPGRADE=""; BBR=""; BINARY=""; URL=""; SHA=""; ASSUME_YES=""; LNG=""; MODE=""
+ROUTING=""; UPGRADE=""; BBR=""; BINARY=""; URL=""; SHA=""; ASSUME_YES=""; LNG=""; MODE=""
 # Репозиторий выпусков подставляется при сборке выпуска (.github/workflows/release.yml).
 REPO="${XFLEET_REPO:-richdodcom-pixel/x-fleet-releases}"
 # Метку заменяет только присваивание выше; проверяем по её части, чтобы sed при сборке не задел и эту строку.
@@ -62,6 +66,7 @@ while [ $# -gt 0 ]; do
     --mask)   MASK="$2"; shift 2 ;;
     --sni)    MASK="$2"; shift 2 ;;
     --user)   FIRST_USER="$2"; shift 2 ;;
+    --routing) ROUTING="$2"; shift 2 ;;
     --name)   NODE_NAME="$2"; shift 2 ;;
     --upgrade) UPGRADE=1; shift ;;
     --no-upgrade) UPGRADE=0; shift ;;
@@ -554,6 +559,51 @@ TXT
 else
   /usr/local/bin/x-fleet setup templates -xhttp -vision >/dev/null || true
   ok "$(L 'VPN здесь не ставлю: ноды добавляются потом — в панели «Ноды» или командой x-fleet node-cmd' 'no VPN here: nodes are added later — in the panel «Nodes» or with x-fleet node-cmd')"
+fi
+
+# ========== 7б. Маршрутизация: списки RoscomVPN (только полный режим или флаг --routing)
+if [ -z "$ROUTING" ] && [ -z "$SIMPLE" ] && [ -n "$TTY" ]; then
+  if [ "$LNG" = en ]; then
+    cat > /dev/tty <<TXT
+      ${W}Routing rules from the RoscomVPN lists?${N} ${D}They apply to all nodes; the lists download by themselves.${N}
+        1) None              — everything through the VPN, as usual  ${D}[default]${N}
+        2) All three below
+        3) Russian sites direct  — sites closed to Russia go through the bridge (useful for a node with a bridge abroad)
+        4) Block torrent trackers  — fewer copyright complaints to the hoster
+        5) Block Windows telemetry
+      ${D}Several at once — separated by spaces, for example: 3 5${N}
+TXT
+  else
+    cat > /dev/tty <<TXT
+      ${W}Правила маршрутизации из списков RoscomVPN?${N} ${D}Действуют на всех нодах; списки скачаются сами.${N}
+        1) Никаких                     — всё через VPN, как обычно  ${D}[по умолчанию]${N}
+        2) Все три ниже
+        3) Российские сайты напрямую   — закрытые для России сайты идут через мост (нужно ноде с мостом за границу)
+        4) Блокировать торрент-трекеры — меньше жалоб правообладателей хостеру
+        5) Блокировать слежку Windows
+      ${D}Можно несколько через пробел, например: 3 5${N}
+TXT
+  fi
+  ask "$(L 'Выбор (Enter — 1): ' 'Choice (Enter — 1): ')" 1
+  for c in $(printf '%s' "$REPLY" | tr ',;' '  '); do
+    case "$c" in
+      2) ROUTING="$ROUTING,roscom" ;;
+      3) ROUTING="$ROUTING,ru" ;;
+      4) ROUTING="$ROUTING,torrent" ;;
+      5) ROUTING="$ROUTING,winspy" ;;
+    esac
+  done
+  ROUTING="${ROUTING#,}"
+fi
+if [ -n "$ROUTING" ] && [ "$ROUTING" != none ]; then
+  if /usr/local/bin/x-fleet setup routing "$ROUTING" >/dev/null; then
+    case ",$ROUTING," in *,roscom,*|*,all,*|*,ru,*) ok "$(L 'российские сайты — напрямую (списки RoscomVPN), закрытые для России — через мост' 'Russian sites go direct (RoscomVPN lists), sites closed to Russia — through the bridge')" ;; esac
+    case ",$ROUTING," in *,roscom,*|*,all,*|*,torrent,*) ok "$(L 'торрент-трекеры заблокированы' 'torrent trackers are blocked')" ;; esac
+    case ",$ROUTING," in *,roscom,*|*,all,*|*,winspy,*|*,win-spy,*) ok "$(L 'слежка Windows заблокирована' 'Windows telemetry is blocked')" ;; esac
+    info "$(L 'правила включатся на ноде, когда она скачает списки (1–5 минут); изменить — «Маршрутизация» в панели' 'the rules turn on once the node downloads the lists (1–5 minutes); change them in «Routing» in the panel')"
+  else
+    warn "$(L 'не удалось добавить правила маршрутизации — добавьте их в панели, «Маршрутизация» → «Шаблоны»' 'could not add routing rules — add them in the panel, «Routing» → «Templates»')"
+  fi
 fi
 
 # ========== 8. Службы
