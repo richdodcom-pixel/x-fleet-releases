@@ -48,6 +48,10 @@ case "$REPO" in *_XFLEET_REPO_*) REPO="" ;; esac
 # Какую версию ставить: пусто — последний основной выпуск. В предварительных выпусках здесь их метка.
 PIN="${XFLEET_VERSION:-__XFLEET_VERSION__}"
 case "$PIN" in *_XFLEET_VERSION_*) PIN="" ;; esac
+# Открытый ключ подписи выпусков (Ed25519, base64) — подставляется при сборке выпуска.
+# Пусто — выпуск собран без ключа, проверяется только SHA-256.
+PUBKEY="9yuLUbqcefLNHANFpQP4JBlB11gb5S5VdhGeXaIvTio="
+case "$PUBKEY" in *_XFLEET_PUBKEY_*) PUBKEY="" ;; esac
 AGENT_PORT=8444; SUB_PORT=2096
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -235,7 +239,7 @@ fi
 
 # ========== 3. Скачивание
 step "$(L 'Скачивание X-Fleet' 'Downloading X-Fleet')"
-TMP="$(mktemp)"; trap 'rm -f "$TMP"' EXIT
+TMP="$(mktemp)"; SUMS="$(mktemp)"; SIG="$(mktemp)"; trap 'rm -f "$TMP" "$SUMS" "$SIG" "$SIG.bin" "$SIG.pub"' EXIT
 if [ -n "$BINARY" ]; then
   cp "$BINARY" "$TMP"; info "$(L 'из файла' 'from file') $BINARY"
 elif [ -n "$URL" ]; then
@@ -248,7 +252,27 @@ elif [ -n "$REPO" ]; then
     REL="https://github.com/$REPO/releases/latest/download"; info "$(L "скачиваю x-fleet-linux-$ARCH из последнего выпуска" "downloading x-fleet-linux-$ARCH from the latest release")"
   fi
   curl -fsSL -o "$TMP" "$REL/x-fleet-linux-$ARCH" || die "$(L 'не удалось скачать' 'could not download') $REL/x-fleet-linux-$ARCH"
-  SHA="$(curl -fsSL "$REL/SHA256SUMS" | awk -v f="x-fleet-linux-$ARCH" '$2==f || $2=="*"f {print $1}')"
+  curl -fsSL -o "$SUMS" "$REL/SHA256SUMS" || : >"$SUMS"
+  # Подпись SHA256SUMS: если в установщике есть ключ — выпуск должен быть подписан им.
+  if [ -n "$PUBKEY" ]; then
+    if ! curl -fsSL -o "$SIG" "$REL/SHA256SUMS.sig"; then
+      if [ -n "$PIN" ]; then
+        warn "$(L "выпуск $PIN не подписан (старый выпуск) — проверяю только SHA-256" "release $PIN is not signed (old release) — checking SHA-256 only")"
+      else
+        die "$(L 'выпуск не подписан (нет SHA256SUMS.sig) — установка отменена' 'the release is not signed (no SHA256SUMS.sig) — installation cancelled')"
+      fi
+    elif ! command -v openssl >/dev/null 2>&1 || ! openssl pkeyutl -help 2>&1 | grep -q -- '-rawin'; then
+      warn "$(L 'проверить подпись нечем (нужен OpenSSL 3) — проверяю только SHA-256' 'cannot check the signature (OpenSSL 3 needed) — checking SHA-256 only')"
+    else
+      # Открытый ключ Ed25519 в DER: 12 байт заголовка + 32 байта ключа.
+      { printf '\x30\x2a\x30\x05\x06\x03\x2b\x65\x70\x03\x21\x00'; printf '%s' "$PUBKEY" | base64 -d; } >"$SIG.pub"
+      base64 -d "$SIG" >"$SIG.bin" 2>/dev/null || : >"$SIG.bin"
+      openssl pkeyutl -verify -pubin -inkey "$SIG.pub" -keyform DER -rawin -in "$SUMS" -sigfile "$SIG.bin" >/dev/null 2>&1 \
+        || die "$(L 'подпись выпуска не совпала — файлы подменены, установка отменена' 'release signature mismatch — files were tampered with, installation cancelled')"
+      ok "$(L 'подпись выпуска верна' 'release signature is valid')"
+    fi
+  fi
+  SHA="$(awk -v f="x-fleet-linux-$ARCH" '$2==f || $2=="*"f {print $1}' "$SUMS")"
   [ -n "$SHA" ] || die "$(L "в выпуске нет SHA256SUMS для $ARCH" "the release has no SHA256SUMS for $ARCH")"
 else
   die "$(L 'укажите --binary <файл> или --url <адрес>' 'specify --binary <file> or --url <address>')"
