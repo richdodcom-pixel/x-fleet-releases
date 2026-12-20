@@ -9,6 +9,8 @@
 Aquí están las versiones listas de X-Fleet (pestaña **Releases**): el programa para Linux (amd64, arm64),
 el instalador `install.sh` y las sumas de comprobación `SHA256SUMS`. Abajo se explica cómo instalarlo.
 
+Desde v0.17.2 las versiones están firmadas: junto a `SHA256SUMS` hay una firma digital `SHA256SUMS.sig`. El instalador la comprueba con la clave de X-Fleet y no instala si no coincide. Hace falta OpenSSL 3; en sistemas antiguos solo se comprueba SHA-256.
+
 X-Fleet es un panel para gestionar una VPN Xray en muchos servidores a la vez. Se instala con un solo comando,
 sin Docker y sin base de datos aparte.
 
@@ -91,11 +93,13 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 | `--login nombre` | usuario del administrador (aleatorio por defecto) |
 | `--connections rec\|xhttp\|vision\|none` | VPN en este servidor: ambas conexiones / solo XHTTP / solo Vision / ninguna |
 | `--mask neighbor\|self\|<sitio>` | camuflaje Reality: sitio vecino de la subred / sitio propio en el servidor / el sitio indicado |
+| `--routing none\|roscom\|ru,torrent,winspy` | reglas de las listas RoscomVPN para todos los nodos: ninguna / las tres / a elegir: `ru` — sitios rusos directos, `torrent` — bloquear trackers de torrent, `winspy` — bloquear la telemetría de Windows |
 | `--user nombre` | primer usuario (por defecto `user`) |
 | `--name nombre` | nombre del servidor en las apps de los clientes, en letras latinas |
 | `--upgrade` / `--no-upgrade` | actualizar el sistema o no |
 | `--bbr` / `--no-bbr` | activar la aceleración TCP (BBR) o no; se activa por defecto |
 | `--version v0.7.1` | instalar una versión concreta |
+| `--binary ./x-fleet` / `--url dirección --sha256 suma` | instalar desde un archivo propio o una URL en lugar de descargar de GitHub |
 
 Ayuda completa de los parámetros:
 
@@ -185,9 +189,9 @@ Las conexiones de las plantillas ya están creadas. El nodo aparecerá en las su
   otros puertos en el panel.
 - **El nodo es el propio servidor del panel:** no hay que instalar nada, el asistente del panel lo ofrece desde el principio (paso «VPN en este servidor»).
 
-## 4. Usuarios y suscripciones
+## 4. Clientes y suscripciones
 
-**Users** → **New user**. Cada usuario tiene un enlace de suscripción que se añade a la app.
+**Clients** → **New client**. Cada cliente tiene un enlace de suscripción que se añade a la app.
 La página de suscripción muestra un código QR y botones para las apps.
 
 ### Apps para los clientes
@@ -218,6 +222,8 @@ Escriba `x-fleet` en el servidor y se abrirá el menú. Comandos rápidos:
 | `x-fleet check` | comprobación del servidor |
 | `x-fleet link nombre` | enlace de suscripción de un usuario con código QR |
 | `x-fleet node-cmd` | comando de instalación de un nodo nuevo |
+| `x-fleet setup routing ru,torrent,winspy` | activar las reglas RoscomVPN en todos los nodos (`roscom` — las tres) |
+| `x-fleet setup ui-mode simple\|full` | modo simple del panel (secciones avanzadas inactivas) o completo |
 
 ## Actualización
 
