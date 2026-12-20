@@ -9,6 +9,8 @@
 This repository holds ready-made X-Fleet releases (the **Releases** tab): the Linux program (amd64, arm64),
 the `install.sh` installer and `SHA256SUMS` checksums. Below is how to install it.
 
+Since v0.17.2 releases are signed: next to `SHA256SUMS` there is a digital signature `SHA256SUMS.sig`. The installer checks it with the X-Fleet key and refuses to install if it does not match. This needs OpenSSL 3; on older systems only SHA-256 is checked.
+
 X-Fleet is a panel for managing an Xray VPN on many servers at once. It installs with a single command,
 with no Docker and no separate database.
 
@@ -91,11 +93,13 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 | `--login name` | administrator login (random by default) |
 | `--connections rec\|xhttp\|vision\|none` | VPN on this server: both connections / XHTTP only / Vision only / none |
 | `--mask neighbor\|self\|<site>` | Reality camouflage: a neighbour site in the same subnet / your own site on the server / the given site |
+| `--routing none\|roscom\|ru,torrent,winspy` | RoscomVPN list rules for all nodes: none / all three / a choice: `ru` — Russian sites directly, `torrent` — block torrent trackers, `winspy` — block Windows telemetry |
 | `--user name` | first user (default `user`) |
 | `--name name` | server name in client apps, Latin letters |
 | `--upgrade` / `--no-upgrade` | update the system or not |
 | `--bbr` / `--no-bbr` | enable TCP acceleration (BBR) or not; enabled by default |
 | `--version v0.7.1` | install a specific version |
+| `--binary ./x-fleet` / `--url address --sha256 sum` | install from your own file or URL instead of downloading from GitHub |
 
 Full option reference:
 
@@ -172,7 +176,7 @@ The program asks for the node name, its IP and domain (Enter — no domain) and 
 ### Step 3. Check
 
 Go back to the panel → **Nodes**. In a few seconds the new node shows a green status.
-Connections from templates are already created. The node appears in the subscriptions of users in its squad
+Connections from templates are already created. The node appears in the subscriptions of clients in its squad
 (the **Squads** section). The subscription link does not need to change: the app picks up the new server when it refreshes the subscription.
 
 ### If it did not work
@@ -185,9 +189,9 @@ Connections from templates are already created. The node appears in the subscrip
   ports for this node in the panel.
 - **The node is the panel server itself:** nothing to install, the panel installation wizard offers this right away (the "VPN on this server" step).
 
-## 4. Users and subscriptions
+## 4. Clients and subscriptions
 
-**Users** → **New user**. Every user has a subscription link that is added to an app.
+**Clients** → **New client**. Every client has a subscription link that is added to an app.
 The subscription page shows a QR code and buttons for apps.
 
 ### Client apps
@@ -218,6 +222,8 @@ Type `x-fleet` on the server to open the menu. Quick commands:
 | `x-fleet check` | server check |
 | `x-fleet link name` | a user's subscription link with a QR code |
 | `x-fleet node-cmd` | install command for a new node |
+| `x-fleet setup routing ru,torrent,winspy` | turn on RoscomVPN rules on all nodes (`roscom` — all three) |
+| `x-fleet setup ui-mode simple\|full` | simple panel mode (advanced sections inactive) or full |
 
 ## Updating
 
