@@ -9,6 +9,8 @@
 这里存放 X-Fleet 的正式发布版本（**Releases** 标签页）：Linux 程序（amd64、arm64）、
 安装脚本 `install.sh` 和校验和 `SHA256SUMS`。下面介绍如何安装。
 
+自 v0.17.2 起发布版本带有签名：`SHA256SUMS` 旁边有数字签名 `SHA256SUMS.sig`。安装脚本会用 X-Fleet 密钥校验，签名不符则不会安装。校验需要 OpenSSL 3；旧系统上只检查 SHA-256。
+
 X-Fleet 是一个同时在多台服务器上管理 Xray VPN 的面板。一条命令即可安装，
 无需 Docker，也无需单独的数据库。
 
@@ -91,11 +93,13 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 | `--login 名称` | 管理员登录名（默认随机） |
 | `--connections rec\|xhttp\|vision\|none` | 本服务器上的 VPN：两种连接 / 仅 XHTTP / 仅 Vision / 不安装 |
 | `--mask neighbor\|self\|<网站>` | Reality 伪装：同网段的邻居网站 / 服务器上自己的网站 / 指定网站 |
+| `--routing none\|roscom\|ru,torrent,winspy` | 适用于所有节点的 RoscomVPN 列表规则：不启用 / 全部三项 / 自选：`ru` — 俄罗斯网站直连，`torrent` — 屏蔽种子 tracker，`winspy` — 屏蔽 Windows 遥测 |
 | `--user 名称` | 第一个用户（默认 `user`） |
 | `--name 名称` | 客户端应用中显示的服务器名称，使用拉丁字母 |
 | `--upgrade` / `--no-upgrade` | 是否更新系统 |
 | `--bbr` / `--no-bbr` | 是否启用 TCP 加速（BBR），默认启用 |
 | `--version v0.7.1` | 安装指定版本 |
+| `--binary ./x-fleet` / `--url 地址 --sha256 校验和` | 从自己的文件或地址安装，而不是从 GitHub 下载 |
 
 完整参数说明：
 
@@ -185,9 +189,9 @@ x-fleet node-cmd
   其他端口。
 - **节点就是面板所在的服务器：** 无需安装任何东西，面板安装向导一开始就会提供这一选项（"在本服务器上部署 VPN"步骤）。
 
-## 4. 用户和订阅
+## 4. 客户和订阅
 
-**Users** → **New user**。每个用户都有一个订阅链接，把它添加到应用中即可。
+**Clients** → **New client**。每个客户都有一个订阅链接，把它添加到应用中即可。
 订阅页面会显示二维码和各应用的按钮。
 
 ### 客户端应用
@@ -218,6 +222,8 @@ x-fleet node-cmd
 | `x-fleet check` | 检查服务器 |
 | `x-fleet link 名称` | 用户的订阅链接和二维码 |
 | `x-fleet node-cmd` | 新节点的安装命令 |
+| `x-fleet setup routing ru,torrent,winspy` | 在所有节点上启用 RoscomVPN 规则（`roscom` — 全部三项） |
+| `x-fleet setup ui-mode simple\|full` | 面板简易模式（高级部分不可用）或完整模式 |
 
 ## 更新
 
