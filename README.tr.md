@@ -9,6 +9,8 @@
 Burada X-Fleet'in hazır sürümleri bulunur (**Releases** sekmesi): Linux programı (amd64, arm64),
 `install.sh` kurulum betiği ve `SHA256SUMS` sağlama toplamları. Aşağıda nasıl kurulacağı anlatılıyor.
 
+v0.17.2 sürümünden beri sürümler imzalıdır: `SHA256SUMS` yanında dijital imza `SHA256SUMS.sig` bulunur. Kurulum betiği bunu X-Fleet anahtarıyla doğrular ve imza uymazsa kurmaz. Bunun için OpenSSL 3 gerekir; eski sistemlerde yalnızca SHA-256 denetlenir.
+
 X-Fleet, Xray VPN'i aynı anda birçok sunucuda yönetmek için bir paneldir. Tek komutla kurulur,
 Docker ve ayrı bir veritabanı gerekmez.
 
@@ -91,11 +93,13 @@ bash <(curl -fsSL https://github.com/richdodcom-pixel/x-fleet-releases/releases/
 | `--login ad` | yönetici kullanıcı adı (varsayılan: rastgele) |
 | `--connections rec\|xhttp\|vision\|none` | bu sunucuda VPN: iki bağlantı / yalnız XHTTP / yalnız Vision / yok |
 | `--mask neighbor\|self\|<site>` | Reality kamuflajı: aynı alt ağdaki komşu site / sunucudaki kendi siteniz / belirtilen site |
+| `--routing none\|roscom\|ru,torrent,winspy` | tüm düğümler için RoscomVPN liste kuralları: hiçbiri / üçü de / seçim: `ru` — Rus siteleri doğrudan, `torrent` — torrent izleyicilerini engelle, `winspy` — Windows telemetrisini engelle |
 | `--user ad` | ilk kullanıcı (varsayılan `user`) |
 | `--name ad` | istemci uygulamalarındaki sunucu adı, Latin harfleriyle |
 | `--upgrade` / `--no-upgrade` | sistemi güncelle veya güncelleme |
 | `--bbr` / `--no-bbr` | TCP hızlandırmayı (BBR) aç veya kapat; varsayılan olarak açılır |
 | `--version v0.7.1` | belirli bir sürümü kur |
+| `--binary ./x-fleet` / `--url adres --sha256 toplam` | GitHub yerine kendi dosyanızdan veya bir adresten kur |
 
 Parametrelerin tam açıklaması:
 
@@ -185,9 +189,9 @@ Panele dönün → **Nodes**. Birkaç saniye içinde yeni düğümün durumu ye�
   başka portlar verin.
 - **Düğüm panelin kendi sunucusu:** hiçbir şey kurmanız gerekmez, panel kurulum sihirbazı bunu baştan önerir ("Bu sunucuda VPN" adımı).
 
-## 4. Kullanıcılar ve abonelikler
+## 4. Müşteriler ve abonelikler
 
-**Users** → **New user**. Her kullanıcının uygulamaya eklenen bir abonelik bağlantısı vardır.
+**Clients** → **New client**. Her müşterinin uygulamaya eklenen bir abonelik bağlantısı vardır.
 Abonelik sayfası bir QR kodu ve uygulama düğmeleri gösterir.
 
 ### İstemci uygulamaları
@@ -218,6 +222,8 @@ Sunucuda `x-fleet` yazın, menü açılır. Hızlı komutlar:
 | `x-fleet check` | sunucu kontrolü |
 | `x-fleet link ad` | kullanıcının QR kodlu abonelik bağlantısı |
 | `x-fleet node-cmd` | yeni düğüm için kurulum komutu |
+| `x-fleet setup routing ru,torrent,winspy` | tüm düğümlerde RoscomVPN kurallarını aç (`roscom` — üçü de) |
+| `x-fleet setup ui-mode simple\|full` | panelin basit modu (gelişmiş bölümler devre dışı) veya tam mod |
 
 ## Güncelleme
 
